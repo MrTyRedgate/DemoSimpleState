@@ -46,9 +46,10 @@ stages:
 #build db
 - stage: Build
   displayName: 'Build Stage'
-  condition: eq('${{ parameters.enableBuild }}', 'true')
+  condition: eq(variables['Agent.JobStatus'], 'Succeeded')
   jobs: 
   - job: Build
+    condition: eq('${{ parameters.enableBuild }}', true)
     steps:
     - script: flyway clean -cleanDisabled="false" prepare deploy -configFiles="$(System.DefaultWorkingDirectory)\flyway.toml" "-environment=build" "-prepare.source=schemaModel" "-prepare.target=build" "-deploy.target=build"
       displayName: 'Building'
@@ -56,9 +57,10 @@ stages:
 #pre-test change report
 - stage: PreTest_Report
   displayName: 'Generating Pre-Test Change Report'
-  condition: eq('${{ parameters.enablePreTestReport }}', 'true')
+  condition: eq(variables['Agent.JobStatus'], 'Succeeded')
   jobs:
   - job: Report
+    condition: eq('${{ parameters.enablePreTestReport }}', true)
     steps:
     - script: mkdir "$(System.DefaultWorkingDirectory)\reports"
       displayName: 'Create Reports Directory'
@@ -75,9 +77,10 @@ stages:
 #Pause for manual validation to review test change report
 - stage: PreTest_Check
   displayName: 'Pause for Test Review'
-  condition: eq('${{ parameters.enablePreTestReport }}', 'true')
+  condition: eq(variables['Agent.JobStatus'], 'Succeeded')
   jobs:
   - job: ManualApproval
+    condition: eq('${{ parameters.enablePreTestReport }}', true)
     pool: server
     steps:
     - task: ManualValidation@0
@@ -90,9 +93,10 @@ stages:
 #prepare and migrate from schemaModel to test
 - stage: Test
   displayName: 'Migrating to Test'
-  condition: eq('${{ parameters.enableTest }}', 'true')
+  condition: eq(variables['Agent.JobStatus'], 'Succeeded')
   jobs: 
   - job: Test
+    condition: eq('${{ parameters.enableTest }}', true)
     steps:
     - script: mkdir -p "$(System.DefaultWorkingDirectory)/scripts"
       displayName: 'Create Scripts Directory'
@@ -109,9 +113,10 @@ stages:
 #pre-prod change report
 - stage: PreProd_Report
   displayName: 'Generating Pre-Prod Change Report'
-  condition: eq('${{ parameters.enablePreProdReport }}', 'true')
+  condition: eq(variables['Agent.JobStatus'], 'Succeeded')
   jobs:
   - job: Report
+    condition: eq('${{ parameters.enablePreProdReport }}', true)
     steps:
     - script: mkdir "$(System.DefaultWorkingDirectory)\reports"
       displayName: 'Create Reports Directory'
@@ -144,9 +149,10 @@ stages:
 #prepare and migrate from sm to prod
 - stage: Prod
   displayName: 'Migrating to Prod'
-  condition: eq('${{ parameters.enableProd }}', 'true')
+  condition: eq(variables['Agent.JobStatus'], 'Succeeded')
   jobs: 
   - job: Prod
+    condition: eq('${{ parameters.enableProd }}', true)
     steps:
     - script: mkdir -p "$(System.DefaultWorkingDirectory)/scripts"
       displayName: 'Create Scripts Directory'
