@@ -5,6 +5,28 @@
 
 trigger: none
 
+parameters:
+- name: enableBuild
+  displayName: 'Enable Build Stage'
+  type: boolean
+  default: true
+- name: enablePreTestReport
+  displayName: 'Enable Pre-Test Report'
+  type: boolean
+  default: true
+- name: enableTest
+  displayName: 'Enable Test Deployment'
+  type: boolean
+  default: true
+- name: enablePreProdReport
+  displayName: 'Enable Pre-Prod Report'
+  type: boolean
+  default: true
+- name: enableProd
+  displayName: 'Enable Prod Deployment'
+  type: boolean
+  default: true
+
 pool:
   name: default
 
@@ -24,6 +46,7 @@ stages:
 #build db
 - stage: Build
   displayName: 'Build Stage'
+  condition: eq('${{ parameters.enableBuild }}', 'true')
   jobs: 
   - job: Build
     steps:
@@ -33,6 +56,7 @@ stages:
 #pre-test change report
 - stage: PreTest_Report
   displayName: 'Generating Pre-Test Change Report'
+  condition: eq('${{ parameters.enablePreTestReport }}', 'true')
   jobs:
   - job: Report
     steps:
@@ -48,9 +72,25 @@ stages:
         ArtifactName: 'Pre-Test Change Report -$(Build.BuildNumber)'
         publishLocation: 'Container'
 
+#Pause for manual validation to review test change report
+- stage: PreTest_Check
+  displayName: 'Pause for Test Review'
+  condition: eq('${{ parameters.enablePreTestReport }}', 'true')
+  jobs:
+  - job: ManualApproval
+    pool: server
+    steps:
+    - task: ManualValidation@0
+      displayName: 'Pause for Test Review'
+      inputs:
+        notifyUsers: 'user@email.com'
+        instructions: 'Review Pre-Test Change Report before proceeding to Test deployment'
+        onTimeout: 'resume'
+
 #prepare and migrate from schemaModel to test
 - stage: Test
   displayName: 'Migrating to Test'
+  condition: eq('${{ parameters.enableTest }}', 'true')
   jobs: 
   - job: Test
     steps:
@@ -69,6 +109,7 @@ stages:
 #pre-prod change report
 - stage: PreProd_Report
   displayName: 'Generating Pre-Prod Change Report'
+  condition: eq('${{ parameters.enablePreProdReport }}', 'true')
   jobs:
   - job: Report
     steps:
@@ -103,6 +144,7 @@ stages:
 #prepare and migrate from sm to prod
 - stage: Prod
   displayName: 'Migrating to Prod'
+  condition: eq('${{ parameters.enableProd }}', 'true')
   jobs: 
   - job: Prod
     steps:
