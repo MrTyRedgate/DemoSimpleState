@@ -40,7 +40,7 @@ stages:
   jobs:
   - job: Report
     steps: 
-    - script: flyway check -changes -check.changesSource="schemaModel" -environment="test" -reportFilename=$(System.DefaultWorkingDirectory)\Testrepot.html -workingDirectory="$(System.DefaultWorkingDirectory)"
+    - script: flyway check -changes -check.changesSource="schemaModel" -environment="test" -reportFilename="$(System.DefaultWorkingDirectory)\Testrepot.html" -workingDirectory="$(System.DefaultWorkingDirectory)"
       displayName: 'Generating Change Report'
     - task: PublishBuildArtifacts@1
       displayName: 'Publishing Change Report'
