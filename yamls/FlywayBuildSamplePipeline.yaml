@@ -30,7 +30,6 @@ stages:
   jobs: 
   - job: Build
     steps:
-    #- script: flyway clean -cleanDisabled="false" -environment=build -configFiles="$(System.DefaultWorkingDirectory)\flyway.toml" 
     - script: flyway clean -cleanDisabled="false" prepare deploy -configFiles="$(System.DefaultWorkingDirectory)\flyway.toml" "-environment=build" "-prepare.source=schemaModel" "-prepare.target=build" "-deploy.target=build"
       displayName: 'Building'
 
@@ -45,6 +44,6 @@ stages:
     - task: PublishBuildArtifacts@1
       displayName: 'Publishing Change Report'
       inputs:
-        PathtoPublish: $(System.DefaultWorkingDirectory)\Testrepot.html
+        PathtoPublish: '$(System.DefaultWorkingDirectory)\reports\DevBranchReport.html'
         ArtifactName: 'Dev Branch Change Report'
         publishLocation: 'Container'
