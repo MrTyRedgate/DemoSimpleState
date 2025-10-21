@@ -1,0 +1,84 @@
+# Starter flyway release deployment pipeline:
+# To set up: Create secrets for your RG PAT token and associated email named RG_EMAIL and RG_TOKEN
+# Check the target names for your different environments to 
+
+
+
+trigger:
+  branches:
+    include:
+      - release
+
+
+pool:
+  name: default
+
+variables:
+- group: RG_Auth
+
+stages:
+  #Authenticate Flyway
+- stage: Authenticate
+  displayName: 'Authenticating Flyway'
+  jobs:
+  - job: authjob
+    steps: 
+    - script: flyway auth -IAgreeToTheEula -email="$(RG_EMAIL)" -token="$(RG_TOKEN)"
+    displayName: 'Authenticating'
+
+
+#prepare and migrate from sm to test
+- stage: Test
+  displayName: 'Migrating to Test'
+  jobs: 
+  - job: Test
+    steps:  
+    - script: flyway prepare -source="schemaModel" -target="test" -scriptFilename="YOUR TEST SCRIPT FILE LOCATION AND NAME HERE" -force="true"
+      displayName: 'Preparing Test Deployment'
+    - script: flyway deploy -scriptFilename="YOUR TEST SCRIPT FILE LOCATION AND NAME HERE" -environment="test"
+      displayName: 'Deploying to Test'
+
+#pre-prod change report
+- stage: PreProd_Report
+  displayName: 'Generating Pre-Prod Change Report'
+  jobs:
+  - job: Report
+    steps:
+    - script: flyway check -changes -check.changesSource="schemaModel" -environment="prod" -reportFilename=CHANGE REPORT FILE HERE -workingDirectory="$(System.DefaultWorkingDirectory)"
+      displayName: 'Generating Change Report'
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publishing Change Report'
+      inputs:
+        PathtoPublish: 'CHANGE REPORT FILE HERE'
+        ArtifactName: 'Change Report'
+    
+
+#Pause for manual validation to review change report
+- stage: PreProd_Check
+  displayName: 'Pause for Review'
+  jobs:
+  - job: ManualApproval
+    pool: server
+    steps:
+    - task: ManualValidation@0
+      displayName: 'Pause for Manual Review'
+      inputs:
+        notifyUsers: 'user@email.com'
+        instructions: 'Manual Approval Needed'
+        onTimeout: 'resume'
+
+
+#prepare and migrate from sm to prod
+- stage: Prod
+  displayName: 'Migrating to Prod'
+  jobs: 
+  - job: Prod
+    steps:  
+    - script: flyway prepare -source="schemaModel" -target="prod" -scriptFilename="YOUR PROD SCRIPT FILE LOCATION AND NAME HERE" -force="true"
+      displayName: 'Preparing Prod Deployment'
+    - script: flyway deploy -scriptFilename="YOUR PROD SCRIPT FILE LOCATION AND NAME HERE" -environment="target2"
+      displayName: 'Deploying to Prod'
+
+
+
+
