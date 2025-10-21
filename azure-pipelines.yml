@@ -1,0 +1,165 @@
+# Combined Flyway Build and Release Pipeline:
+# To set up: Create secrets for your RG PAT token and associated email named RG_EMAIL and RG_TOKEN in RG_Auth group
+# Check the target names for your different environments
+# Set up agent in pool default or change pool name
+
+trigger: none
+
+parameters:
+- name: enableBuild
+  displayName: 'Enable Build Stage'
+  type: boolean
+  default: true
+- name: enablePreTestReport
+  displayName: 'Enable Pre-Test Report'
+  type: boolean
+  default: true
+- name: enableTest
+  displayName: 'Enable Test Deployment'
+  type: boolean
+  default: true
+- name: enablePreProdReport
+  displayName: 'Enable Pre-Prod Report'
+  type: boolean
+  default: true
+- name: enableProd
+  displayName: 'Enable Prod Deployment'
+  type: boolean
+  default: true
+
+pool:
+  name: default
+
+variables:
+- group: RG_Auth
+
+stages:
+  #Authenticate Flyway
+- stage: Authenticate
+  displayName: 'Authenticating Flyway'
+  jobs:
+  - job: authjob
+    steps: 
+    - script: flyway auth -IAgreeToTheEula -email="$(RG_EMAIL)" -token="$(RG_TOKEN)"
+      displayName: 'Authenticating'
+
+#build db
+- stage: Build
+  displayName: 'Build Stage'
+  condition: eq('${{ parameters.enableBuild }}', 'true')
+  jobs: 
+  - job: Build
+    steps:
+    - script: flyway clean -cleanDisabled="false" prepare deploy -configFiles="$(System.DefaultWorkingDirectory)\flyway.toml" "-environment=build" "-prepare.source=schemaModel" "-prepare.target=build" "-deploy.target=build"
+      displayName: 'Building'
+
+#pre-test change report
+- stage: PreTest_Report
+  displayName: 'Generating Pre-Test Change Report'
+  condition: eq('${{ parameters.enablePreTestReport }}', 'true')
+  jobs:
+  - job: Report
+    steps:
+    - script: mkdir "$(System.DefaultWorkingDirectory)\reports"
+      displayName: 'Create Reports Directory'
+      continueOnError: true
+    - script: flyway check -changes -check.changesSource="schemaModel" -environment="test" -reportFilename="reports\PreTestReport-$(Build.BuildNumber).html" -workingDirectory="$(System.DefaultWorkingDirectory)"
+      displayName: 'Generating Change Report'
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publishing Change Report'
+      inputs:
+        PathtoPublish: '$(System.DefaultWorkingDirectory)\reports'
+        ArtifactName: 'Pre-Test Change Report -$(Build.BuildNumber)'
+        publishLocation: 'Container'
+
+#Pause for manual validation to review test change report
+- stage: PreTest_Check
+  displayName: 'Pause for Test Review'
+  condition: eq('${{ parameters.enablePreTestReport }}', 'true')
+  jobs:
+  - job: ManualApproval
+    pool: server
+    steps:
+    - task: ManualValidation@0
+      displayName: 'Pause for Test Review'
+      inputs:
+        notifyUsers: 'user@email.com'
+        instructions: 'Review Pre-Test Change Report before proceeding to Test deployment'
+        onTimeout: 'resume'
+
+#prepare and migrate from schemaModel to test
+- stage: Test
+  displayName: 'Migrating to Test'
+  condition: eq('${{ parameters.enableTest }}', 'true')
+  jobs: 
+  - job: Test
+    steps:
+    - script: mkdir -p "$(System.DefaultWorkingDirectory)/scripts"
+      displayName: 'Create Scripts Directory'
+    - script: flyway prepare -source="schemaModel" -target="test" -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Test_$(Build.BuildNumber).sql" -force="true"
+      displayName: 'Preparing Test Deployment'
+    - script: flyway deploy -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Test_$(Build.BuildNumber).sql" -environment="test"
+      displayName: 'Deploying to Test'
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publishing Test Deployment Script'
+      inputs:
+        PathtoPublish: '$(System.DefaultWorkingDirectory)/scripts'
+        ArtifactName: 'Test_Deployment_Scripts-$(Build.BuildNumber)'
+
+#pre-prod change report
+- stage: PreProd_Report
+  displayName: 'Generating Pre-Prod Change Report'
+  condition: eq('${{ parameters.enablePreProdReport }}', 'true')
+  jobs:
+  - job: Report
+    steps:
+    - script: mkdir "$(System.DefaultWorkingDirectory)\reports"
+      displayName: 'Create Reports Directory'
+      continueOnError: true
+    - script: flyway check -changes -check.changesSource="schemaModel" -environment="prod" -reportFilename="reports\PreProdReport-$(Build.BuildNumber).html" -workingDirectory="$(System.DefaultWorkingDirectory)"
+      displayName: 'Generating Change Report'
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publishing Change Report'
+      inputs:
+        PathtoPublish: '$(System.DefaultWorkingDirectory)\reports'
+        ArtifactName: 'Pre-Prod Change Report -$(Build.BuildNumber)'
+        publishLocation: 'Container'
+    
+
+#Pause for manual validation to review change report
+- stage: PreProd_Check
+  displayName: 'Pause for Review'
+  jobs:
+  - job: ManualApproval
+    pool: server
+    steps:
+    - task: ManualValidation@0
+      displayName: 'Pause for Manual Review'
+      inputs:
+        notifyUsers: 'user@email.com'
+        instructions: 'Manual Approval Needed'
+        onTimeout: 'resume'
+
+
+#prepare and migrate from sm to prod
+- stage: Prod
+  displayName: 'Migrating to Prod'
+  condition: eq('${{ parameters.enableProd }}', 'true')
+  jobs: 
+  - job: Prod
+    steps:
+    - script: mkdir -p "$(System.DefaultWorkingDirectory)/scripts"
+      displayName: 'Create Scripts Directory'
+    - script: flyway prepare -source="schemaModel" -target="prod" -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Prod_$(Build.BuildNumber).sql" -force="true"
+      displayName: 'Preparing Prod Deployment'
+    - script: flyway deploy -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Prod_$(Build.BuildNumber).sql" -environment="prod"
+      displayName: 'Deploying to Prod'
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publishing Prod Deployment Script'
+      inputs:
+        PathtoPublish: '$(System.DefaultWorkingDirectory)/scripts'
+        ArtifactName: 'Prod_Deployment_Scripts'
+
+
+
+
