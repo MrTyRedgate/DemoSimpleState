@@ -3,10 +3,7 @@
 # Check the target names for your different environments
 # Set up agent in pool default or change pool name
 
-trigger:
-  branches:
-    include:
-      - release
+trigger: none
 
 pool:
   name: default
