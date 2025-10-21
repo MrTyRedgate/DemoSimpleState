@@ -45,6 +45,6 @@ stages:
     - task: PublishBuildArtifacts@1
       displayName: 'Publishing Change Report'
       inputs:
-        PathtoPublish: 'CHANGE REPORT NAME'
+        PathtoPublish: "$(System.DefaultWorkingDirectory)\Testrepot.html"
         ArtifactName: 'Dev Branch Change Report'
         publishLocation: 'Container'
