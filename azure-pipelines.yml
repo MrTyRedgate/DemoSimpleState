@@ -74,28 +74,15 @@ stages:
         ArtifactName: 'Pre-Test Change Report -$(Build.BuildNumber)'
         publishLocation: 'Container'
 
-#Pause for manual validation to review test change report
-- stage: PreTest_Check
-  displayName: 'Pause for Test Review'
-  condition: eq(variables['Agent.JobStatus'], 'Succeeded')
-  jobs:
-  - job: ManualApproval
-    condition: eq('${{ parameters.enablePreTestReport }}', true)
-    pool: server
-    steps:
-    - task: ManualValidation@0
-      displayName: 'Pause for Test Review'
-      inputs:
-        notifyUsers: 'user@email.com'
-        instructions: 'Review Pre-Test Change Report before proceeding to Test deployment'
-        onTimeout: 'resume'
+
 
 #prepare and deploy from schemaModel to test
 - stage: Test
   displayName: 'Migrating to Test'
   condition: eq(variables['Agent.JobStatus'], 'Succeeded')
   jobs: 
-  - job: Test
+  - job: TestPrepare
+    displayName: 'Prepare Test Deployment'
     condition: eq('${{ parameters.enableTest }}', true)
     steps:
     - script: mkdir -p "$(System.DefaultWorkingDirectory)/scripts"
@@ -107,13 +94,33 @@ stages:
       inputs:
         PathtoPublish: '$(System.DefaultWorkingDirectory)/scripts'
         ArtifactName: 'Test_Deployment_Scripts-$(Build.BuildNumber)'
+  
+  - job: TestApproval
+    displayName: 'Test Manual Approval'
+    dependsOn: TestPrepare
+    condition: eq('${{ parameters.enableTest }}', true)
+    pool: server
+    steps:
     - task: ManualValidation@0
       displayName: 'Pause for Test Review'
       inputs:
         notifyUsers: 'user@email.com'
         instructions: 'Review the deployment script and change report before proceeding to Test deployment.'
         onTimeout: 'resume'
-    - script: flyway deploy -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Test_$(Build.BuildNumber).sql" -environment="test"
+  
+  - job: TestDeploy
+    displayName: 'Deploy to Test'
+    dependsOn: TestApproval
+    condition: eq('${{ parameters.enableTest }}', true)
+    steps:
+    - task: DownloadBuildArtifacts@0
+      displayName: 'Download Test Deployment Scripts'
+      inputs:
+        buildType: 'current'
+        downloadType: 'single'
+        artifactName: 'Test_Deployment_Scripts-$(Build.BuildNumber)'
+        downloadPath: '$(System.DefaultWorkingDirectory)'
+    - script: flyway deploy -scriptFilename="$(System.DefaultWorkingDirectory)/Test_Deployment_Scripts-$(Build.BuildNumber)/deploy_script_Test_$(Build.BuildNumber).sql" -environment="test"
       displayName: 'Deploying to Test'
 
 #pre-prod change report
@@ -137,27 +144,14 @@ stages:
         publishLocation: 'Container'
     
 
-#Pause for manual validation to review change report
-- stage: PreProd_Check
-  displayName: 'Pause for Review'
-  jobs:
-  - job: ManualApproval
-    pool: server
-    steps:
-    - task: ManualValidation@0
-      displayName: 'Pause for Manual Review'
-      inputs:
-        notifyUsers: 'user@email.com'
-        instructions: 'Manual Approval Needed'
-        onTimeout: 'resume'
-
 
 #prepare and deploy from schemaModel to prod
 - stage: Prod
   displayName: 'Migrating to Prod'
   condition: eq(variables['Agent.JobStatus'], 'Succeeded')
   jobs: 
-  - job: Prod
+  - job: ProdPrepare
+    displayName: 'Prepare Prod Deployment'
     condition: eq('${{ parameters.enableProd }}', true)
     steps:
     - script: mkdir -p "$(System.DefaultWorkingDirectory)/scripts"
@@ -169,13 +163,33 @@ stages:
       inputs:
         PathtoPublish: '$(System.DefaultWorkingDirectory)/scripts'
         ArtifactName: 'Prod_Deployment_Scripts-$(Build.BuildNumber)'
+  
+  - job: ProdApproval
+    displayName: 'Prod Manual Approval'
+    dependsOn: ProdPrepare
+    condition: eq('${{ parameters.enableProd }}', true)
+    pool: server
+    steps:
     - task: ManualValidation@0
       displayName: 'Pause for Prod Review'
       inputs:
         notifyUsers: 'user@email.com'
         instructions: 'Review the deployment script and change report before proceeding to Prod deployment.'
         onTimeout: 'resume'
-    - script: flyway deploy -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Prod_$(Build.BuildNumber).sql" -environment="prod"
+  
+  - job: ProdDeploy
+    displayName: 'Deploy to Prod'
+    dependsOn: ProdApproval
+    condition: eq('${{ parameters.enableProd }}', true)
+    steps:
+    - task: DownloadBuildArtifacts@0
+      displayName: 'Download Prod Deployment Scripts'
+      inputs:
+        buildType: 'current'
+        downloadType: 'single'
+        artifactName: 'Prod_Deployment_Scripts-$(Build.BuildNumber)'
+        downloadPath: '$(System.DefaultWorkingDirectory)'
+    - script: flyway deploy -scriptFilename="$(System.DefaultWorkingDirectory)/Prod_Deployment_Scripts-$(Build.BuildNumber)/deploy_script_Prod_$(Build.BuildNumber).sql" -environment="prod"
       displayName: 'Deploying to Prod'
 
 
