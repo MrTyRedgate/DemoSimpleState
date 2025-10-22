@@ -46,7 +46,8 @@ stages:
 #build db
 - stage: Build
   displayName: 'Build Stage'
-  condition: eq(variables['Agent.JobStatus'], 'Succeeded')
+  dependsOn: Authenticate
+  condition: succeeded()
   jobs: 
   - job: Build
     condition: eq('${{ parameters.enableBuild }}', true)
@@ -57,7 +58,8 @@ stages:
 #pre-test change report
 - stage: PreTest_Report
   displayName: 'Generating Pre-Test Change Report'
-  condition: eq(variables['Agent.JobStatus'], 'Succeeded')
+  dependsOn: Build
+  condition: succeeded()
   jobs:
   - job: Report
     condition: eq('${{ parameters.enablePreTestReport }}', true)
@@ -79,7 +81,8 @@ stages:
 #prepare and deploy from schemaModel to test
 - stage: Test
   displayName: 'Migrating to Test'
-  condition: eq(variables['Agent.JobStatus'], 'Succeeded')
+  dependsOn: PreTest_Report
+  condition: succeeded()
   jobs: 
   - job: TestPrepare
     displayName: 'Prepare Test Deployment'
@@ -126,7 +129,8 @@ stages:
 #pre-prod change report
 - stage: PreProd_Report
   displayName: 'Generating Pre-Prod Change Report'
-  condition: eq(variables['Agent.JobStatus'], 'Succeeded')
+  dependsOn: Test
+  condition: succeeded()
   jobs:
   - job: Report
     condition: eq('${{ parameters.enablePreProdReport }}', true)
@@ -148,7 +152,8 @@ stages:
 #prepare and deploy from schemaModel to prod
 - stage: Prod
   displayName: 'Migrating to Prod'
-  condition: eq(variables['Agent.JobStatus'], 'Succeeded')
+  dependsOn: PreProd_Report
+  condition: succeeded()
   jobs: 
   - job: ProdPrepare
     displayName: 'Prepare Prod Deployment'
