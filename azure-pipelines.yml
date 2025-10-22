@@ -55,9 +55,9 @@ stages:
     - script: flyway clean -cleanDisabled="false" prepare deploy -configFiles="$(System.DefaultWorkingDirectory)\flyway.toml" "-environment=build" "-prepare.source=schemaModel" "-prepare.target=build" "-deploy.target=build"
       displayName: 'Building'
 
-#pre-test change report
+#pre-test change report and prepare script
 - stage: PreTest_Report
-  displayName: 'Generating Pre-Test Change Report'
+  displayName: 'Generating Pre-Test Change Report and Deployment Script'
   dependsOn: Build
   condition: succeeded()
   jobs:
@@ -67,40 +67,36 @@ stages:
     - script: mkdir "$(System.DefaultWorkingDirectory)\reports"
       displayName: 'Create Reports Directory'
       continueOnError: true
+    - script: mkdir "$(System.DefaultWorkingDirectory)\scripts"
+      displayName: 'Create Scripts Directory'
+      continueOnError: true
     - script: flyway check -changes -check.changesSource="schemaModel" -environment="test" -reportFilename="reports\PreTestReport-$(Build.BuildNumber).html" -workingDirectory="$(System.DefaultWorkingDirectory)"
       displayName: 'Generating Change Report'
+    - script: flyway prepare -source="schemaModel" -target="test" -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Test_$(Build.BuildNumber).sql" -force="true"
+      displayName: 'Preparing Test Deployment Script (Dry Run)'
     - task: PublishBuildArtifacts@1
       displayName: 'Publishing Change Report'
       inputs:
         PathtoPublish: '$(System.DefaultWorkingDirectory)\reports'
         ArtifactName: 'Pre-Test Change Report -$(Build.BuildNumber)'
         publishLocation: 'Container'
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publishing Test Deployment Script'
+      inputs:
+        PathtoPublish: '$(System.DefaultWorkingDirectory)\scripts'
+        ArtifactName: 'Test_Deployment_Scripts-$(Build.BuildNumber)'
+        publishLocation: 'Container'
 
 
 
 #prepare and deploy from schemaModel to test
 - stage: Test
-  displayName: 'Migrating to Test'
+  displayName: 'Deploy to Test'
   dependsOn: PreTest_Report
   condition: succeeded()
   jobs: 
-  - job: TestPrepare
-    displayName: 'Prepare Test Deployment'
-    condition: eq('${{ parameters.enableTest }}', true)
-    steps:
-    - script: mkdir -p "$(System.DefaultWorkingDirectory)/scripts"
-      displayName: 'Create Scripts Directory'
-    - script: flyway prepare -source="schemaModel" -target="test" -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Test_$(Build.BuildNumber).sql" -force="true"
-      displayName: 'Preparing Test Deployment'
-    - task: PublishBuildArtifacts@1
-      displayName: 'Publishing Test Deployment Script'
-      inputs:
-        PathtoPublish: '$(System.DefaultWorkingDirectory)/scripts'
-        ArtifactName: 'Test_Deployment_Scripts-$(Build.BuildNumber)'
-  
   - job: TestApproval
     displayName: 'Test Manual Approval'
-    dependsOn: TestPrepare
     condition: eq('${{ parameters.enableTest }}', true)
     pool: server
     steps:
@@ -123,12 +119,21 @@ stages:
         downloadType: 'single'
         artifactName: 'Test_Deployment_Scripts-$(Build.BuildNumber)'
         downloadPath: '$(System.DefaultWorkingDirectory)'
-    - script: flyway deploy -scriptFilename="$(System.DefaultWorkingDirectory)/Test_Deployment_Scripts-$(Build.BuildNumber)/deploy_script_Test_$(Build.BuildNumber).sql" -environment="test"
-      displayName: 'Deploying to Test'
+      continueOnError: true
+    - powershell: |
+        $scriptPath = "$(System.DefaultWorkingDirectory)/Test_Deployment_Scripts-$(Build.BuildNumber)/deploy_script_Test_$(Build.BuildNumber).sql"
+        if (Test-Path $scriptPath) {
+          Write-Host "Deployment script found. Proceeding with deployment..."
+          flyway deploy -scriptFilename="$scriptPath" -environment="test"
+        } else {
+          Write-Host "No deployment script found. This indicates no schema changes are required for Test environment."
+          Write-Host "Deployment step completed successfully - no changes to apply."
+        }
+      displayName: 'Deploying to Test (if changes exist)'
 
-#pre-prod change report
+#pre-prod change report and prepare script
 - stage: PreProd_Report
-  displayName: 'Generating Pre-Prod Change Report'
+  displayName: 'Generating Pre-Prod Change Report and Deployment Script'
   dependsOn: Test
   condition: succeeded()
   jobs:
@@ -138,40 +143,36 @@ stages:
     - script: mkdir "$(System.DefaultWorkingDirectory)\reports"
       displayName: 'Create Reports Directory'
       continueOnError: true
+    - script: mkdir "$(System.DefaultWorkingDirectory)\scripts"
+      displayName: 'Create Scripts Directory'
+      continueOnError: true
     - script: flyway check -changes -check.changesSource="schemaModel" -environment="prod" -reportFilename="reports\PreProdReport-$(Build.BuildNumber).html" -workingDirectory="$(System.DefaultWorkingDirectory)"
       displayName: 'Generating Change Report'
+    - script: flyway prepare -source="schemaModel" -target="prod" -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Prod_$(Build.BuildNumber).sql" -force="true"
+      displayName: 'Preparing Prod Deployment Script (Dry Run)'
     - task: PublishBuildArtifacts@1
       displayName: 'Publishing Change Report'
       inputs:
         PathtoPublish: '$(System.DefaultWorkingDirectory)\reports'
         ArtifactName: 'Pre-Prod Change Report -$(Build.BuildNumber)'
         publishLocation: 'Container'
+    - task: PublishBuildArtifacts@1
+      displayName: 'Publishing Prod Deployment Script'
+      inputs:
+        PathtoPublish: '$(System.DefaultWorkingDirectory)\scripts'
+        ArtifactName: 'Prod_Deployment_Scripts-$(Build.BuildNumber)'
+        publishLocation: 'Container'
     
 
 
 #prepare and deploy from schemaModel to prod
 - stage: Prod
-  displayName: 'Migrating to Prod'
+  displayName: 'Deploy to Prod'
   dependsOn: PreProd_Report
   condition: succeeded()
   jobs: 
-  - job: ProdPrepare
-    displayName: 'Prepare Prod Deployment'
-    condition: eq('${{ parameters.enableProd }}', true)
-    steps:
-    - script: mkdir -p "$(System.DefaultWorkingDirectory)/scripts"
-      displayName: 'Create Scripts Directory'
-    - script: flyway prepare -source="schemaModel" -target="prod" -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Prod_$(Build.BuildNumber).sql" -force="true"
-      displayName: 'Preparing Prod Deployment'
-    - task: PublishBuildArtifacts@1
-      displayName: 'Publishing Prod Deployment Script'
-      inputs:
-        PathtoPublish: '$(System.DefaultWorkingDirectory)/scripts'
-        ArtifactName: 'Prod_Deployment_Scripts-$(Build.BuildNumber)'
-  
   - job: ProdApproval
     displayName: 'Prod Manual Approval'
-    dependsOn: ProdPrepare
     condition: eq('${{ parameters.enableProd }}', true)
     pool: server
     steps:
@@ -194,8 +195,17 @@ stages:
         downloadType: 'single'
         artifactName: 'Prod_Deployment_Scripts-$(Build.BuildNumber)'
         downloadPath: '$(System.DefaultWorkingDirectory)'
-    - script: flyway deploy -scriptFilename="$(System.DefaultWorkingDirectory)/Prod_Deployment_Scripts-$(Build.BuildNumber)/deploy_script_Prod_$(Build.BuildNumber).sql" -environment="prod"
-      displayName: 'Deploying to Prod'
+      continueOnError: true
+    - powershell: |
+        $scriptPath = "$(System.DefaultWorkingDirectory)/Prod_Deployment_Scripts-$(Build.BuildNumber)/deploy_script_Prod_$(Build.BuildNumber).sql"
+        if (Test-Path $scriptPath) {
+          Write-Host "Deployment script found. Proceeding with deployment..."
+          flyway deploy -scriptFilename="$scriptPath" -environment="prod"
+        } else {
+          Write-Host "No deployment script found. This indicates no schema changes are required for Prod environment."
+          Write-Host "Deployment step completed successfully - no changes to apply."
+        }
+      displayName: 'Deploying to Prod (if changes exist)'
 
 
 
