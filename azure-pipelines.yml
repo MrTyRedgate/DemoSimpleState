@@ -90,7 +90,7 @@ stages:
         instructions: 'Review Pre-Test Change Report before proceeding to Test deployment'
         onTimeout: 'resume'
 
-#prepare and migrate from schemaModel to test
+#prepare and deploy from schemaModel to test
 - stage: Test
   displayName: 'Migrating to Test'
   condition: eq(variables['Agent.JobStatus'], 'Succeeded')
@@ -102,13 +102,19 @@ stages:
       displayName: 'Create Scripts Directory'
     - script: flyway prepare -source="schemaModel" -target="test" -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Test_$(Build.BuildNumber).sql" -force="true"
       displayName: 'Preparing Test Deployment'
-    - script: flyway deploy -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Test_$(Build.BuildNumber).sql" -environment="test"
-      displayName: 'Deploying to Test'
     - task: PublishBuildArtifacts@1
       displayName: 'Publishing Test Deployment Script'
       inputs:
         PathtoPublish: '$(System.DefaultWorkingDirectory)/scripts'
         ArtifactName: 'Test_Deployment_Scripts-$(Build.BuildNumber)'
+    - task: ManualValidation@0
+      displayName: 'Pause for Test Review'
+      inputs:
+        notifyUsers: 'user@email.com'
+        instructions: 'Review the deployment script and change report before proceeding to Test deployment.'
+        onTimeout: 'resume'
+    - script: flyway deploy -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Test_$(Build.BuildNumber).sql" -environment="test"
+      displayName: 'Deploying to Test'
 
 #pre-prod change report
 - stage: PreProd_Report
@@ -146,7 +152,7 @@ stages:
         onTimeout: 'resume'
 
 
-#prepare and migrate from sm to prod
+#prepare and deploy from schemaModel to prod
 - stage: Prod
   displayName: 'Migrating to Prod'
   condition: eq(variables['Agent.JobStatus'], 'Succeeded')
@@ -158,13 +164,19 @@ stages:
       displayName: 'Create Scripts Directory'
     - script: flyway prepare -source="schemaModel" -target="prod" -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Prod_$(Build.BuildNumber).sql" -force="true"
       displayName: 'Preparing Prod Deployment'
-    - script: flyway deploy -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Prod_$(Build.BuildNumber).sql" -environment="prod"
-      displayName: 'Deploying to Prod'
     - task: PublishBuildArtifacts@1
       displayName: 'Publishing Prod Deployment Script'
       inputs:
         PathtoPublish: '$(System.DefaultWorkingDirectory)/scripts'
-        ArtifactName: 'Prod_Deployment_Scripts'
+        ArtifactName: 'Prod_Deployment_Scripts-$(Build.BuildNumber)'
+    - task: ManualValidation@0
+      displayName: 'Pause for Prod Review'
+      inputs:
+        notifyUsers: 'user@email.com'
+        instructions: 'Review the deployment script and change report before proceeding to Prod deployment.'
+        onTimeout: 'resume'
+    - script: flyway deploy -scriptFilename="$(System.DefaultWorkingDirectory)/scripts/deploy_script_Prod_$(Build.BuildNumber).sql" -environment="prod"
+      displayName: 'Deploying to Prod'
 
 
 
