@@ -119,12 +119,12 @@ stages:
         $scriptFile = "$(System.DefaultWorkingDirectory)\scripts\deploy_script_Test_$(deploymentId).sql"
         if (-not (Test-Path $scriptFile)) {
           Write-Host "No deployment script generated - creating placeholder file"
-          @"
+          $placeholderContent = @"
         -- No schema changes detected for Test environment
         -- Schema model matches current Test database state
         -- No deployment required for deployment ID: $(deploymentId)
         "@
-        | Out-File -FilePath $scriptFile -Encoding UTF8
+          $placeholderContent | Out-File -FilePath $scriptFile -Encoding UTF8
         } else {
           Write-Host "Deployment script generated successfully for Test environment"
         }
@@ -259,12 +259,12 @@ stages:
         $scriptFile = "$(System.DefaultWorkingDirectory)\scripts\deploy_script_Prod_$(deploymentId).sql"
         if (-not (Test-Path $scriptFile)) {
           Write-Host "No deployment script generated - creating placeholder file"
-          @"
+          $placeholderContent = @"
         -- No schema changes detected for Production environment
         -- Schema model matches current Production database state
         -- No deployment required for deployment ID: $(deploymentId)
         "@
-        | Out-File -FilePath $scriptFile -Encoding UTF8
+          $placeholderContent | Out-File -FilePath $scriptFile -Encoding UTF8
         } else {
           Write-Host "Deployment script generated successfully for Production environment"
         }
