@@ -9,7 +9,7 @@ CREATE TABLE [Sales].[Orders]
 [TicketQuantity] [int] NULL
 )
 GO
-ALTER TABLE [Sales].[Orders] ADD CONSTRAINT [PK__Orders__C3905BAF82584765] PRIMARY KEY CLUSTERED ([OrderID])
+ALTER TABLE [Sales].[Orders] ADD CONSTRAINT [PK__Orders__C3905BAF9958261D] PRIMARY KEY CLUSTERED ([OrderID])
 GO
 ALTER TABLE [Sales].[Orders] ADD CONSTRAINT [FK__Orders__Customer__49C3F6B7] FOREIGN KEY ([CustomerID]) REFERENCES [Customers].[Customer] ([CustomerID])
 GO

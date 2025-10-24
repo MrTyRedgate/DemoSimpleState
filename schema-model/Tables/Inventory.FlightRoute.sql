@@ -6,5 +6,5 @@ CREATE TABLE [Inventory].[FlightRoute]
 [Distance] [int] NOT NULL
 )
 GO
-ALTER TABLE [Inventory].[FlightRoute] ADD CONSTRAINT [PK__FlightRo__80979AAD303E2C84] PRIMARY KEY CLUSTERED ([RouteID])
+ALTER TABLE [Inventory].[FlightRoute] ADD CONSTRAINT [PK__FlightRo__80979AAD04E080E6] PRIMARY KEY CLUSTERED ([RouteID])
 GO

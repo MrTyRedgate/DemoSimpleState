@@ -9,7 +9,7 @@ CREATE TABLE [Customers].[CustomerFeedback]
 GO
 ALTER TABLE [Customers].[CustomerFeedback] ADD CONSTRAINT [CK__CustomerF__Ratin__3E52440B] CHECK (([Rating]>=(1) AND [Rating]<=(5)))
 GO
-ALTER TABLE [Customers].[CustomerFeedback] ADD CONSTRAINT [PK__Customer__6A4BEDF628D3F5A8] PRIMARY KEY CLUSTERED ([FeedbackID])
+ALTER TABLE [Customers].[CustomerFeedback] ADD CONSTRAINT [PK__Customer__6A4BEDF6808D9C6E] PRIMARY KEY CLUSTERED ([FeedbackID])
 GO
 ALTER TABLE [Customers].[CustomerFeedback] ADD CONSTRAINT [FK__CustomerF__Custo__3C69FB99] FOREIGN KEY ([CustomerID]) REFERENCES [Customers].[Customer] ([CustomerID])
 GO
