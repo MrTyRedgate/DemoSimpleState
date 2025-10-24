@@ -119,10 +119,10 @@ ignoreWithEncryption = false
 ignoreWithNoCheck = true
 
 [environments.build]
-url = "jdbc:sqlserver://localhost;databaseName=SimpleState_build;encrypt=false;integratedSecurity=true;trustServerCertificate=true"
+url = "jdbc:sqlserver://localhost;databaseName=MySimpleState_build;encrypt=false;integratedSecurity=true;trustServerCertificate=true"
 
 [environments.test]
-url = "jdbc:sqlserver://localhost;databaseName=SimpleState_test;encrypt=false;integratedSecurity=true;trustServerCertificate=true"
+url = "jdbc:sqlserver://localhost;databaseName=MySimpleState_test;encrypt=false;integratedSecurity=true;trustServerCertificate=true"
 
 [environments.prod]
-url = "jdbc:sqlserver://localhost;databaseName=SimpleState_prod;encrypt=false;integratedSecurity=true;trustServerCertificate=true"
+url = "jdbc:sqlserver://localhost;databaseName=MySimpleState_prod;encrypt=false;integratedSecurity=true;trustServerCertificate=true"
