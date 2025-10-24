@@ -87,10 +87,10 @@ stages:
     condition: eq('${{ parameters.enablePreTestReport }}', true)
     steps:
     # Create required directories
-    - script: mkdir "$(System.DefaultWorkingDirectory)\reports"
+    - script: if not exist "$(System.DefaultWorkingDirectory)\reports" mkdir "$(System.DefaultWorkingDirectory)\reports"
       displayName: 'Create Reports Directory'
       continueOnError: true
-    - script: mkdir "$(System.DefaultWorkingDirectory)\scripts"
+    - script: if not exist "$(System.DefaultWorkingDirectory)\scripts" mkdir "$(System.DefaultWorkingDirectory)\scripts"
       displayName: 'Create Scripts Directory'
       continueOnError: true
     
@@ -227,10 +227,10 @@ stages:
     condition: eq('${{ parameters.enablePreProdReport }}', true)
     steps:
     # Create required directories
-    - script: mkdir "$(System.DefaultWorkingDirectory)\reports"
+    - script: if not exist "$(System.DefaultWorkingDirectory)\reports" mkdir "$(System.DefaultWorkingDirectory)\reports"
       displayName: 'Create Reports Directory'
       continueOnError: true
-    - script: mkdir "$(System.DefaultWorkingDirectory)\scripts"
+    - script: if not exist "$(System.DefaultWorkingDirectory)\scripts" mkdir "$(System.DefaultWorkingDirectory)\scripts"
       displayName: 'Create Scripts Directory'
       continueOnError: true
     
