@@ -6,7 +6,8 @@ CREATE TABLE [Customers].[Customer]
 [Email] [nvarchar] (100) NOT NULL,
 [DateOfBirth] [date] NULL,
 [Phone] [nvarchar] (20) NULL,
-[Address] [nvarchar] (200) NULL
+[Address] [nvarchar] (200) NULL,
+[Whatsapp] [nchar] (10) NULL
 )
 GO
 ALTER TABLE [Customers].[Customer] ADD CONSTRAINT [PK_Customer_CustomerID] PRIMARY KEY CLUSTERED ([CustomerID])
