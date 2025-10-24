@@ -1,15 +1,15 @@
 CREATE TABLE [Customers].[CustomerFeedback]
 (
 [FeedbackID] [int] NOT NULL IDENTITY(1, 1),
-[CustomerID] [int] NULL,
-[FeedbackDate] [datetime] NULL CONSTRAINT [DF__CustomerF__Feedb__2B3F6F97] DEFAULT (getdate()),
-[Rating] [int] NULL,
+[CustomerID] [int] NOT NULL,
+[FeedbackDate] [datetime] NULL CONSTRAINT [DF__CustomerF__Feedb__2A4B4B5E] DEFAULT (getdate()),
+[Rating] [int] NOT NULL,
 [Comments] [nvarchar] (500) NULL
 )
 GO
-ALTER TABLE [Customers].[CustomerFeedback] ADD CONSTRAINT [CK__CustomerF__Ratin__2C3393D0] CHECK (([Rating]>=(1) AND [Rating]<=(5)))
+ALTER TABLE [Customers].[CustomerFeedback] ADD CONSTRAINT [CK_CustomerFeedback_Rating] CHECK (([Rating]>=(1) AND [Rating]<=(5)))
 GO
-ALTER TABLE [Customers].[CustomerFeedback] ADD CONSTRAINT [PK__Customer__6A4BEDF6CD87C7C7] PRIMARY KEY CLUSTERED ([FeedbackID])
+ALTER TABLE [Customers].[CustomerFeedback] ADD CONSTRAINT [PK_CustomerFeedback_FeedbackID] PRIMARY KEY CLUSTERED ([FeedbackID])
 GO
-ALTER TABLE [Customers].[CustomerFeedback] ADD CONSTRAINT [FK__CustomerF__Custo__2A4B4B5E] FOREIGN KEY ([CustomerID]) REFERENCES [Customers].[Customer] ([CustomerID])
+ALTER TABLE [Customers].[CustomerFeedback] ADD CONSTRAINT [FK_CustomerFeedback_CustomerID] FOREIGN KEY ([CustomerID]) REFERENCES [Customers].[Customer] ([CustomerID])
 GO

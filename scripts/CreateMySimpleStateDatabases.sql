@@ -39,81 +39,99 @@ CREATE ROLE Admin;
 
 -- Tables in Customers Schema
 CREATE TABLE Customers.Customer (
-    CustomerID INT PRIMARY KEY IDENTITY,
+    CustomerID INT IDENTITY(1,1),
     FirstName NVARCHAR(50) NOT NULL,
     LastName NVARCHAR(50) NOT NULL,
-    Email NVARCHAR(100) UNIQUE NOT NULL,
+    Email NVARCHAR(100) NOT NULL,
     DateOfBirth DATE,
     Phone NVARCHAR(20),
-    Address NVARCHAR(200)
+    Address NVARCHAR(200),
+    CONSTRAINT PK_Customer_CustomerID PRIMARY KEY (CustomerID),
+    CONSTRAINT UQ_Customer_Email UNIQUE (Email)
 );
 
 CREATE TABLE Customers.LoyaltyProgram (
-    ProgramID INT PRIMARY KEY IDENTITY,
+    ProgramID INT IDENTITY(1,1),
     ProgramName NVARCHAR(50) NOT NULL,
-    PointsMultiplier DECIMAL(3, 2) DEFAULT 1.0
+    PointsMultiplier DECIMAL(3, 2) DEFAULT 1.0,
+    CONSTRAINT PK_LoyaltyProgram_ProgramID PRIMARY KEY (ProgramID)
 );
 
 CREATE TABLE Customers.CustomerFeedback (
-    FeedbackID INT PRIMARY KEY IDENTITY,
-    CustomerID INT FOREIGN KEY REFERENCES Customers.Customer(CustomerID),
+    FeedbackID INT IDENTITY(1,1),
+    CustomerID INT NOT NULL,
     FeedbackDate DATETIME DEFAULT GETDATE(),
-    Rating INT CHECK (Rating BETWEEN 1 AND 5),
-    Comments NVARCHAR(500)
+    Rating INT NOT NULL,
+    Comments NVARCHAR(500),
+    CONSTRAINT PK_CustomerFeedback_FeedbackID PRIMARY KEY (FeedbackID),
+    CONSTRAINT FK_CustomerFeedback_CustomerID FOREIGN KEY (CustomerID) REFERENCES Customers.Customer(CustomerID),
+    CONSTRAINT CK_CustomerFeedback_Rating CHECK (Rating BETWEEN 1 AND 5)
 );
 GO
 
 -- Tables in Inventory Schema
 CREATE TABLE Inventory.Flight (
-    FlightID INT PRIMARY KEY IDENTITY,
+    FlightID INT IDENTITY(1,1),
     Airline NVARCHAR(50) NOT NULL,
     DepartureCity NVARCHAR(50) NOT NULL,
     ArrivalCity NVARCHAR(50) NOT NULL,
     DepartureTime DATETIME NOT NULL,
     ArrivalTime DATETIME NOT NULL,
     Price DECIMAL(10, 2) NOT NULL,
-    AvailableSeats INT NOT NULL
+    AvailableSeats INT NOT NULL,
+    CONSTRAINT PK_Flight_FlightID PRIMARY KEY (FlightID)
 );
 
 CREATE TABLE Inventory.FlightRoute (
-    RouteID INT PRIMARY KEY IDENTITY,
+    RouteID INT IDENTITY(1,1),
     DepartureCity NVARCHAR(50) NOT NULL,
     ArrivalCity NVARCHAR(50) NOT NULL,
-    Distance INT NOT NULL
+    Distance INT NOT NULL,
+    CONSTRAINT PK_FlightRoute_RouteID PRIMARY KEY (RouteID)
 );
 
 CREATE TABLE Inventory.MaintenanceLog (
-    LogID INT PRIMARY KEY IDENTITY,
-    FlightID INT FOREIGN KEY REFERENCES Inventory.Flight(FlightID),
+    LogID INT IDENTITY(1,1),
+    FlightID INT NOT NULL,
     MaintenanceDate DATETIME DEFAULT GETDATE(),
     Description NVARCHAR(500),
-    MaintenanceStatus NVARCHAR(20) DEFAULT 'Pending'
+    MaintenanceStatus NVARCHAR(20) DEFAULT 'Pending',
+    CONSTRAINT PK_MaintenanceLog_LogID PRIMARY KEY (LogID),
+    CONSTRAINT FK_MaintenanceLog_FlightID FOREIGN KEY (FlightID) REFERENCES Inventory.Flight(FlightID)
 );
 GO
 
 -- Tables in Sales Schema
 CREATE TABLE Sales.Orders (
-    OrderID INT PRIMARY KEY IDENTITY,
-    CustomerID INT FOREIGN KEY REFERENCES Customers.Customer(CustomerID),
-    FlightID INT FOREIGN KEY REFERENCES Inventory.Flight(FlightID),
+    OrderID INT IDENTITY(1,1),
+    CustomerID INT NOT NULL,
+    FlightID INT NOT NULL,
     OrderDate DATETIME DEFAULT GETDATE(),
     Status NVARCHAR(20) DEFAULT 'Pending',
     TotalAmount DECIMAL(10, 2),
-    TicketQuantity INT
+    TicketQuantity INT,
+    CONSTRAINT PK_Orders_OrderID PRIMARY KEY (OrderID),
+    CONSTRAINT FK_Orders_CustomerID FOREIGN KEY (CustomerID) REFERENCES Customers.Customer(CustomerID),
+    CONSTRAINT FK_Orders_FlightID FOREIGN KEY (FlightID) REFERENCES Inventory.Flight(FlightID)
 );
 
 CREATE TABLE Sales.DiscountCode (
-    DiscountID INT PRIMARY KEY IDENTITY,
-    Code NVARCHAR(20) UNIQUE NOT NULL,
-    DiscountPercentage DECIMAL(4, 2) CHECK (DiscountPercentage BETWEEN 0 AND 100),
-    ExpiryDate DATETIME
+    DiscountID INT IDENTITY(1,1),
+    Code NVARCHAR(20) NOT NULL,
+    DiscountPercentage DECIMAL(4, 2) NOT NULL,
+    ExpiryDate DATETIME,
+    CONSTRAINT PK_DiscountCode_DiscountID PRIMARY KEY (DiscountID),
+    CONSTRAINT UQ_DiscountCode_Code UNIQUE (Code),
+    CONSTRAINT CK_DiscountCode_Percentage CHECK (DiscountPercentage BETWEEN 0 AND 100)
 );
 
 CREATE TABLE Sales.OrderAuditLog (
-    AuditID INT PRIMARY KEY IDENTITY,
-    OrderID INT FOREIGN KEY REFERENCES Sales.Orders(OrderID),
+    AuditID INT IDENTITY(1,1),
+    OrderID INT NOT NULL,
     ChangeDate DATETIME DEFAULT GETDATE(),
-    ChangeDescription NVARCHAR(500)
+    ChangeDescription NVARCHAR(500),
+    CONSTRAINT PK_OrderAuditLog_AuditID PRIMARY KEY (AuditID),
+    CONSTRAINT FK_OrderAuditLog_OrderID FOREIGN KEY (OrderID) REFERENCES Sales.Orders(OrderID)
 );
 GO
 

@@ -10,5 +10,5 @@ CREATE TABLE [Inventory].[Flight]
 [AvailableSeats] [int] NOT NULL
 )
 GO
-ALTER TABLE [Inventory].[Flight] ADD CONSTRAINT [PK__Flight__8A9E148ED4CABC4B] PRIMARY KEY CLUSTERED ([FlightID])
+ALTER TABLE [Inventory].[Flight] ADD CONSTRAINT [PK_Flight_FlightID] PRIMARY KEY CLUSTERED ([FlightID])
 GO

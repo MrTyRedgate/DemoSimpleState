@@ -9,7 +9,7 @@ CREATE TABLE [Customers].[Customer]
 [Address] [nvarchar] (200) NULL
 )
 GO
-ALTER TABLE [Customers].[Customer] ADD CONSTRAINT [PK__Customer__A4AE64B8C15E2412] PRIMARY KEY CLUSTERED ([CustomerID])
+ALTER TABLE [Customers].[Customer] ADD CONSTRAINT [PK_Customer_CustomerID] PRIMARY KEY CLUSTERED ([CustomerID])
 GO
-ALTER TABLE [Customers].[Customer] ADD CONSTRAINT [UQ__Customer__A9D105349CA3A105] UNIQUE NONCLUSTERED ([Email])
+ALTER TABLE [Customers].[Customer] ADD CONSTRAINT [UQ_Customer_Email] UNIQUE NONCLUSTERED ([Email])
 GO
