@@ -96,7 +96,7 @@ stages:
     
     # Generate change report comparing schema model vs test environment
     - script: |
-        flyway check -changes -dryrun ^
+        flyway check -changes ^
         -check.changesSource="schemaModel" ^
         -environment="test" ^
         -reportFilename="reports\TestChangeReport-$(deploymentId).html" ^
@@ -236,7 +236,7 @@ stages:
     
     # Generate change report comparing schema model vs prod environment
     - script: |
-        flyway check -changes -dryrun ^
+        flyway check -changes ^
         -check.changesSource="schemaModel" ^
         -environment="prod" ^
         -reportFilename="reports\ProdChangeReport-$(deploymentId).html" ^
