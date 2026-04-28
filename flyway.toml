@@ -2,7 +2,17 @@ databaseType = "SqlServer"
 id = "5c633580-7c12-4103-acf9-bf7ee7dca04d"
 name = "SimpleState"
 
+[environments.build]
+url = "jdbc:sqlserver://localhost;databaseName=MySimpleState_build;encrypt=false;integratedSecurity=true;trustServerCertificate=true"
+
+[environments.prod]
+url = "jdbc:sqlserver://localhost;databaseName=MySimpleState_prod;encrypt=false;integratedSecurity=true;trustServerCertificate=true"
+
+[environments.test]
+url = "jdbc:sqlserver://localhost;databaseName=MySimpleState_test;encrypt=false;integratedSecurity=true;trustServerCertificate=true"
+
 [flyway]
+callbackLocations = [ "filesystem:callbacks" ]
 defaultSchema = "dbo"
 errorOverrides = [ "S0001:0:I-" ]
 locations = [ "filesystem:migrations" ]
@@ -11,44 +21,22 @@ outOfOrder = true
 schemaModelLocation = "schema-model"
 validateMigrationNaming = true
 
-  [flyway.check]
-  majorTolerance = 0
-
 [flyway.sqlserver.clean]
 mode = "all"
 
 [flywayDesktop]
+enableMigrations = false
 developmentEnvironment = "development"
 shadowEnvironment = "shadow"
-enableMigrations = false
+
+  [flywayDesktop.generate]
+  undoScripts = false
 
 [redgateCompare]
 filterFile = "filter.rgf"
 
   [redgateCompare.sqlserver]
   filterFile = "Filter.scpf"
-
-[redgateCompare.sqlserver.data.options.comparison]
-compressTemporaryFiles = false
-forceBinaryCollation = false
-treatEmptyStringAsNull = false
-trimTrailingWhiteSpace = false
-useChecksumComparison = false
-useMaxPrecisionForFloatComparison = false
-
-[redgateCompare.sqlserver.data.options.deployment]
-disableDdlTriggers = true
-disableDmlTriggers = false
-disableForeignKeys = false
-dontIncludeCommentsInScript = false
-dropPrimaryKeysIndexesAndUniqueConstraints = false
-reseedIdentityColumns = false
-skipIntegrityChecksForForeignKeys = false
-transportClrDataTypesAsBinary = false
-
-[redgateCompare.sqlserver.data.options.mapping]
-includeTimestampColumns = false
-useCaseSensitiveObjectDefinition = true
 
 [redgateCompare.sqlserver.options.behavior]
 addCreateOrAlterForRerunnableScripts = false
@@ -108,7 +96,6 @@ ignoreSquareBracketsInObjectNames = false
 ignoreStatistics = true
 ignoreStatisticsIncremental = false
 ignoreStatisticsNoRecomputePropertyOnIndexes = false
-ignoreSynonymDependencies = false
 ignoreSystemNamedConstraintAndIndexNames = false
 ignoreTsqltFrameworkAndTests = true
 ignoreUserProperties = true
@@ -118,11 +105,24 @@ ignoreWithElementOrder = true
 ignoreWithEncryption = false
 ignoreWithNoCheck = true
 
-[environments.build]
-url = "jdbc:sqlserver://localhost;databaseName=MySimpleState_build;encrypt=false;integratedSecurity=true;trustServerCertificate=true"
+[redgateCompare.sqlserver.data.options.mapping]
+includeTimestampColumns = false
+useCaseSensitiveObjectDefinition = true
 
-[environments.test]
-url = "jdbc:sqlserver://localhost;databaseName=MySimpleState_test;encrypt=false;integratedSecurity=true;trustServerCertificate=true"
+[redgateCompare.sqlserver.data.options.comparison]
+compressTemporaryFiles = false
+forceBinaryCollation = false
+treatEmptyStringAsNull = false
+trimTrailingWhiteSpace = false
+useChecksumComparison = false
+useMaxPrecisionForFloatComparison = false
 
-[environments.prod]
-url = "jdbc:sqlserver://localhost;databaseName=MySimpleState_prod;encrypt=false;integratedSecurity=true;trustServerCertificate=true"
+[redgateCompare.sqlserver.data.options.deployment]
+disableDdlTriggers = true
+disableDmlTriggers = false
+disableForeignKeys = false
+dontIncludeCommentsInScript = false
+dropPrimaryKeysIndexesAndUniqueConstraints = false
+reseedIdentityColumns = false
+skipIntegrityChecksForForeignKeys = false
+transportClrDataTypesAsBinary = false
